@@ -7,14 +7,14 @@
 - パブリックアクセスの遮断
 - HTTPS 以外のアクセスの拒否
 
-コマンドはリポジトリの最上位のディレクトリで実行します。
+コマンドは、この `s3` ディレクトリの中で実行します。
 AWS のプロファイルを指定するときは、各コマンドに `--profile <プロファイル名>` を付けます。
 リージョンは、プロファイルの既定のリージョンになります。変えるときは `--region <リージョン>` を付けます。
 
 ## 検証
 
 ```
-aws cloudformation validate-template --template-body file://s3/s3-bucket.yaml
+aws cloudformation validate-template --template-body file://s3-bucket.yaml
 ```
 
 ## スタックの作成（バケットの作成）
@@ -22,7 +22,7 @@ aws cloudformation validate-template --template-body file://s3/s3-bucket.yaml
 1. スタックを作成する。完了するまでコマンドは終わらない
 
    ```
-   aws cloudformation deploy --template-file s3/s3-bucket.yaml --stack-name aws-cloudformation-tutorials-s3
+   aws cloudformation deploy --template-file s3-bucket.yaml --stack-name aws-cloudformation-tutorials-s3
    ```
 
 2. 作成されたバケットの名前と ARN を確かめる
