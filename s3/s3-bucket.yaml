@@ -1,0 +1,64 @@
+# S3 バケットを作成するテンプレート。
+# 暗号化・バージョニング・パブリックアクセスの遮断・HTTPS 以外のアクセスの拒否を有効にする。
+AWSTemplateFormatVersion: "2010-09-09"
+Description: S3 bucket with encryption, versioning, public access block, and TLS-only access.
+
+Resources:
+  Bucket:
+    Type: AWS::S3::Bucket
+    # スタックの削除・更新による置き換えのとき、バケットを削除する。
+    # バケットが空でない（旧バージョンのオブジェクト・削除マーカーを含む）と、削除は失敗する。
+    # 削除の前に、README.md の手順でバケットを空にしておく。
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      # バケット名は全世界で一意である必要がある。既に使われていると作成は失敗する。
+      BucketName: aws-cloudformation-tutorials-bucket
+      # 保存するオブジェクトを S3 が管理する鍵（SSE-S3）で暗号化する。
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      # ACL やバケットポリシーによる公開をすべて遮断する。
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      # ACL を無効にし、オブジェクトの所有者をバケット所有者に固定する。
+      # アクセスの制御は IAM とバケットポリシーだけで行う。
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      # 上書き・削除したオブジェクトを旧バージョンとして残し、復元できるようにする。
+      VersioningConfiguration:
+        Status: Enabled
+
+  BucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Bucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          # HTTPS を使わないリクエストを、誰からのものでも拒否する。
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            # バケット自体と、その中のすべてのオブジェクトが対象。
+            Resource:
+              - !GetAtt Bucket.Arn
+              - !Sub "${Bucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+# 他のスタックや利用者が参照できるよう、バケットの名前と ARN を出力する。
+Outputs:
+  BucketName:
+    Description: Name of the S3 bucket
+    Value: !Ref Bucket
+  BucketArn:
+    Description: ARN of the S3 bucket
+    Value: !GetAtt Bucket.Arn
